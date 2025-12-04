@@ -1,0 +1,591 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Connect the Circuits</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <style>
+    * {
+      box-sizing: border-box;
+      padding: 0;
+      margin: 0;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+
+    body {
+      background: #050816;
+      color: #f9fafb;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: flex-start;
+      min-height: 100vh;
+      padding: 1rem;
+    }
+
+    h1 {
+      font-size: 1.6rem;
+      margin-bottom: 0.3rem;
+      text-align: center;
+    }
+
+    .subtitle {
+      font-size: 0.9rem;
+      color: #9ca3af;
+      margin-bottom: 0.8rem;
+      text-align: center;
+    }
+
+    .top-bar {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 1rem;
+      margin-bottom: 0.8rem;
+      flex-wrap: wrap;
+    }
+
+    .badge {
+      padding: 0.3rem 0.7rem;
+      border-radius: 999px;
+      background: rgba(55, 65, 81, 0.6);
+      font-size: 0.8rem;
+    }
+
+    button {
+      border: none;
+      border-radius: 999px;
+      padding: 0.35rem 0.85rem;
+      font-size: 0.85rem;
+      cursor: pointer;
+      background: #2563eb;
+      color: white;
+      font-weight: 500;
+      box-shadow: 0 0 0 1px rgba(37, 99, 235, 0.4),
+                  0 10px 20px rgba(15, 23, 42, 0.8);
+      transition: transform 0.1s ease, box-shadow 0.1s ease, background 0.2s ease;
+    }
+
+    button:hover {
+      transform: translateY(-1px);
+      background: #1d4ed8;
+      box-shadow: 0 12px 22px rgba(15, 23, 42, 0.9);
+    }
+
+    button:active {
+      transform: translateY(0);
+      box-shadow: 0 5px 10px rgba(15, 23, 42, 0.8);
+    }
+
+    .board-wrapper {
+      background: radial-gradient(circle at top, #1f2937, #020617);
+      border-radius: 1.25rem;
+      padding: 0.75rem;
+      box-shadow: 0 20px 40px rgba(15, 23, 42, 1),
+                  0 0 0 1px rgba(148, 163, 184, 0.1);
+      width: min(95vw, 420px);
+    }
+
+    #board {
+      display: grid;
+      width: 100%;
+      aspect-ratio: 1 / 1;
+      gap: 0.2rem;
+    }
+
+    .tile {
+      position: relative;
+      background: radial-gradient(circle at top left, #0f172a, #020617);
+      border-radius: 0.85rem;
+      box-shadow: inset 0 0 0 1px rgba(148, 163, 184, 0.18);
+      cursor: pointer;
+      overflow: hidden;
+      transition: transform 0.12s ease, box-shadow 0.12s ease, background 0.2s ease;
+    }
+
+    .tile:hover {
+      transform: translateY(-1px);
+      box-shadow: inset 0 0 0 1px rgba(248, 250, 252, 0.18),
+                  0 6px 14px rgba(15, 23, 42, 0.9);
+    }
+
+    .tile:active {
+      transform: translateY(0);
+      box-shadow: inset 0 0 0 1px rgba(248, 250, 252, 0.12);
+    }
+
+    .pipe {
+      position: absolute;
+      inset: 16%;
+      border-radius: 999px;
+      background: transparent;
+      box-shadow: 0 0 12px rgba(34, 197, 94, 0.1);
+    }
+
+    .pipe-lit {
+      box-shadow: 0 0 18px rgba(74, 222, 128, 0.6);
+    }
+
+    /* Segments (N E S W) */
+    .seg {
+      position: absolute;
+      width: 26%;
+      height: 45%;
+      left: 37%;
+      background: linear-gradient(to bottom, #4ade80, #15803d);
+      border-radius: 999px;
+      transform-origin: center;
+      box-shadow: 0 0 10px rgba(74, 222, 128, 0.7);
+    }
+
+    .seg.off {
+      background: linear-gradient(to bottom, #6b7280, #111827);
+      box-shadow: none;
+    }
+
+    .seg-n { top: -5%; }
+    .seg-s { bottom: -5%; }
+    .seg-e {
+      height: 26%;
+      width: 45%;
+      right: -5%;
+      left: auto;
+    }
+    .seg-w {
+      height: 26%;
+      width: 45%;
+      left: -5%;
+    }
+
+    .center-dot {
+      position: absolute;
+      inset: 40%;
+      border-radius: 999px;
+      background: radial-gradient(circle at top, #bbf7d0, #16a34a);
+      box-shadow: 0 0 10px rgba(34, 197, 94, 0.9);
+    }
+
+    .center-dot.off {
+      background: radial-gradient(circle at top, #e5e7eb, #4b5563);
+      box-shadow: none;
+    }
+
+    .start, .end {
+      position: absolute;
+      inset: 20%;
+      border-radius: 1rem;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.7rem;
+      font-weight: 700;
+      text-shadow: 0 1px 2px rgba(0,0,0,0.4);
+    }
+
+    .start {
+      background: radial-gradient(circle at top, #22c55e, #15803d);
+      color: #ecfdf5;
+      box-shadow: 0 0 10px rgba(34, 197, 94, 0.8);
+    }
+
+    .end {
+      background: radial-gradient(circle at top, #f97316, #c2410c);
+      color: #fff7ed;
+      box-shadow: 0 0 10px rgba(249, 115, 22, 0.8);
+    }
+
+    .info-bar {
+      display: flex;
+      justify-content: space-between;
+      margin-top: 0.5rem;
+      font-size: 0.85rem;
+      color: #e5e7eb;
+    }
+
+    .status {
+      margin-top: 0.4rem;
+      font-size: 0.9rem;
+      text-align: center;
+      min-height: 1.2em;
+    }
+
+    .status.win {
+      color: #4ade80;
+    }
+
+    .status.hint {
+      color: #facc15;
+    }
+
+    .footnote {
+      margin-top: 0.7rem;
+      font-size: 0.7rem;
+      color: #6b7280;
+      text-align: center;
+    }
+  </style>
+</head>
+<body>
+  <h1>Connect the Circuits</h1>
+  <p class="subtitle">Rotate tiles to link <b>START</b> 🔋 to <b>END</b> 💡</p>
+
+  <div class="top-bar">
+    <span class="badge">Level: <span id="levelDisplay">1</span></span>
+    <span class="badge">Moves: <span id="movesDisplay">0</span></span>
+    <button id="btnNew">New Puzzle</button>
+    <button id="btnHint">Hint</button>
+  </div>
+
+  <div class="board-wrapper">
+    <div id="board"></div>
+    <div class="info-bar">
+      <span>Grid: <span id="sizeDisplay"></span></span>
+      <span>Best: <span id="bestDisplay">-</span> moves</span>
+    </div>
+  </div>
+
+  <div id="status" class="status"></div>
+  <p class="footnote">Tip: Hard to solve but tiny game (&lt;10MB) – perfect for mobile.</p>
+
+  <script>
+    // --- GAME CONFIG ---
+    let level = 1;
+    const minSize = 4;
+    const maxSize = 7; // increase for harder
+    let gridSize = 4;
+
+    let board = [];
+    let moves = 0;
+    let startPos = { r: 0, c: 0 };
+    let endPos = { r: 0, c: 0 };
+
+    const boardEl = document.getElementById("board");
+    const levelDisplay = document.getElementById("levelDisplay");
+    const movesDisplay = document.getElementById("movesDisplay");
+    const sizeDisplay = document.getElementById("sizeDisplay");
+    const bestDisplay = document.getElementById("bestDisplay");
+    const statusEl = document.getElementById("status");
+
+    const btnNew = document.getElementById("btnNew");
+    const btnHint = document.getElementById("btnHint");
+
+    // Direction helpers
+    const DIRS = [
+      { name: "N", dr: -1, dc: 0, bit: 1 },
+      { name: "E", dr: 0, dc: 1, bit: 2 },
+      { name: "S", dr: 1, dc: 0, bit: 4 },
+      { name: "W", dr: 0, dc: -1, bit: 8 },
+    ];
+
+    function rotateClockwise(mask) {
+      // N->E, E->S, S->W, W->N
+      const N = 1, E = 2, S = 4, W = 8;
+      let newMask = 0;
+      if (mask & N) newMask |= E;
+      if (mask & E) newMask |= S;
+      if (mask & S) newMask |= W;
+      if (mask & W) newMask |= N;
+      return newMask;
+    }
+
+    function oppositeBit(bit) {
+      if (bit === 1) return 4; // N -> S
+      if (bit === 4) return 1; // S -> N
+      if (bit === 2) return 8; // E -> W
+      if (bit === 8) return 2; // W -> E
+      return 0;
+    }
+
+    function randomInt(a, b) {
+      return Math.floor(Math.random() * (b - a + 1)) + a;
+    }
+
+    function clampGridSizeFromLevel() {
+      // Slowly grow size with level
+      gridSize = Math.min(maxSize, minSize + Math.floor((level - 1) / 2));
+    }
+
+    // --- GENERATE A GUARANTEED PATH ---
+    function generateBoard() {
+      clampGridSizeFromLevel();
+      board = [];
+      for (let r = 0; r < gridSize; r++) {
+        const row = [];
+        for (let c = 0; c < gridSize; c++) {
+          row.push({
+            mask: 0,    // which directions this pipe connects
+            isStart: false,
+            isEnd: false,
+            lit: false,
+          });
+        }
+        board.push(row);
+      }
+
+      // pick random start & end on border
+      startPos = { r: randomInt(0, gridSize - 1), c: 0 };
+      endPos = { r: randomInt(0, gridSize - 1), c: gridSize - 1 };
+
+      board[startPos.r][startPos.c].isStart = true;
+      board[endPos.r][endPos.c].isEnd = true;
+
+      // Carve a random path from start to end
+      carvePath();
+      // Add some random extra connections to make it trickier
+      addRandomExtraConnections();
+      // Randomly rotate everything so puzzle is scrambled
+      scrambleBoard();
+
+      moves = 0;
+      updateUI();
+      renderBoard();
+      updateLighting();
+      statusEl.textContent = "";
+      statusEl.className = "status";
+    }
+
+    function carvePath() {
+      let { r, c } = startPos;
+
+      const visited = Array.from({ length: gridSize }, () =>
+        Array(gridSize).fill(false)
+      );
+      visited[r][c] = true;
+
+      // We'll do a simple random walk with backtracking
+      const stack = [{ r, c }];
+      while (stack.length > 0) {
+        const current = stack[stack.length - 1];
+        const cr = current.r;
+        const cc = current.c;
+
+        if (cr === endPos.r && cc === endPos.c) {
+          break;
+        }
+
+        const neighbors = [];
+        for (const dir of DIRS) {
+          const nr = cr + dir.dr;
+          const nc = cc + dir.dc;
+          if (
+            nr >= 0 &&
+            nr < gridSize &&
+            nc >= 0 &&
+            nc < gridSize &&
+            !visited[nr][nc]
+          ) {
+            neighbors.push({ nr, nc, dir });
+          }
+        }
+
+        if (neighbors.length === 0) {
+          stack.pop();
+          continue;
+        }
+
+        const { nr, nc, dir } = neighbors[randomInt(0, neighbors.length - 1)];
+        visited[nr][nc] = true;
+
+        // Connect current cell to next cell
+        board[cr][cc].mask |= dir.bit;
+        board[nr][nc].mask |= oppositeBit(dir.bit);
+
+        stack.push({ r: nr, c: nc });
+      }
+
+      // Ensure at least some path exists (fallback)
+      if (board[endPos.r][endPos.c].mask === 0) {
+        // Direct straight line along row
+        const row = startPos.r;
+        for (let col = 0; col < gridSize - 1; col++) {
+          board[row][col].mask |= 2; // E
+          board[row][col + 1].mask |= 8; // W
+        }
+      }
+    }
+
+    function addRandomExtraConnections() {
+      const extraCount = gridSize * 2;
+      for (let i = 0; i < extraCount; i++) {
+        const r = randomInt(0, gridSize - 1);
+        const c = randomInt(0, gridSize - 1);
+        const dir = DIRS[randomInt(0, DIRS.length - 1)];
+        const nr = r + dir.dr;
+        const nc = c + dir.dc;
+        if (nr < 0 || nr >= gridSize || nc < 0 || nc >= gridSize) continue;
+        board[r][c].mask |= dir.bit;
+        board[nr][nc].mask |= oppositeBit(dir.bit);
+      }
+    }
+
+    function scrambleBoard() {
+      for (let r = 0; r < gridSize; r++) {
+        for (let c = 0; c < gridSize; c++) {
+          const rotations = randomInt(0, 3);
+          for (let i = 0; i < rotations; i++) {
+            board[r][c].mask = rotateClockwise(board[r][c].mask);
+          }
+        }
+      }
+    }
+
+    function renderBoard() {
+      boardEl.innerHTML = "";
+      boardEl.style.gridTemplateColumns = `repeat(${gridSize}, 1fr)`;
+      boardEl.style.gridTemplateRows = `repeat(${gridSize}, 1fr)`;
+
+      for (let r = 0; r < gridSize; r++) {
+        for (let c = 0; c < gridSize; c++) {
+          const cell = board[r][c];
+          const tile = document.createElement("div");
+          tile.className = "tile";
+          tile.dataset.r = r;
+          tile.dataset.c = c;
+
+          if (cell.isStart) {
+            const start = document.createElement("div");
+            start.className = "start";
+            start.textContent = "START";
+            tile.appendChild(start);
+          } else if (cell.isEnd) {
+            const end = document.createElement("div");
+            end.className = "end";
+            end.textContent = "END";
+            tile.appendChild(end);
+          } else {
+            const pipe = document.createElement("div");
+            pipe.className = "pipe" + (cell.lit ? " pipe-lit" : "");
+            const segN = document.createElement("div");
+            segN.className = "seg seg-n";
+            const segE = document.createElement("div");
+            segE.className = "seg seg-e";
+            const segS = document.createElement("div");
+            segS.className = "seg seg-s";
+            const segW = document.createElement("div");
+            segW.className = "seg seg-w";
+
+            if (!(cell.mask & 1)) segN.classList.add("off");
+            if (!(cell.mask & 2)) segE.classList.add("off");
+            if (!(cell.mask & 4)) segS.classList.add("off");
+            if (!(cell.mask & 8)) segW.classList.add("off");
+
+            const center = document.createElement("div");
+            center.className = "center-dot" + (cell.lit ? "" : " off");
+
+            pipe.appendChild(segN);
+            pipe.appendChild(segE);
+            pipe.appendChild(segS);
+            pipe.appendChild(segW);
+            pipe.appendChild(center);
+            tile.appendChild(pipe);
+          }
+
+          tile.addEventListener("click", () => onTileClick(r, c));
+          boardEl.appendChild(tile);
+        }
+      }
+    }
+
+    function onTileClick(r, c) {
+      const cell = board[r][c];
+      // Can't rotate start/end
+      if (cell.isStart || cell.isEnd) return;
+
+      cell.mask = rotateClockwise(cell.mask);
+      moves++;
+      updateLighting();
+      renderBoard();
+      updateUI();
+      checkWin();
+    }
+
+    function updateLighting() {
+      // BFS from startPos to find all connected & lit cells
+      for (let r = 0; r < gridSize; r++) {
+        for (let c = 0; c < gridSize; c++) {
+          board[r][c].lit = false;
+        }
+      }
+
+      const queue = [];
+      queue.push(startPos);
+      board[startPos.r][startPos.c].lit = true;
+
+      while (queue.length > 0) {
+        const { r, c } = queue.shift();
+        const cell = board[r][c];
+
+        for (const dir of DIRS) {
+          if (!(cell.mask & dir.bit)) continue;
+          const nr = r + dir.dr;
+          const nc = c + dir.dc;
+          if (nr < 0 || nr >= gridSize || nc < 0 || nc >= gridSize) continue;
+          const neighbor = board[nr][nc];
+          if (!(neighbor.mask & oppositeBit(dir.bit))) continue;
+          if (!neighbor.lit) {
+            neighbor.lit = true;
+            queue.push({ r: nr, c: nc });
+          }
+        }
+      }
+    }
+
+    function checkWin() {
+      if (board[endPos.r][endPos.c].lit) {
+        statusEl.textContent = "You did it! Circuit complete ⚡";
+        statusEl.className = "status win";
+
+        // Save best score
+        const key = `connect_circuits_best_${gridSize}`;
+        const prevBest = parseInt(localStorage.getItem(key) || "0", 10);
+        if (!prevBest || moves < prevBest) {
+          localStorage.setItem(key, String(moves));
+          updateBestDisplay();
+        }
+
+        // Auto next level
+        setTimeout(() => {
+          level++;
+          levelDisplay.textContent = level;
+          generateBoard();
+        }, 900);
+      }
+    }
+
+    function updateBestDisplay() {
+      const key = `connect_circuits_best_${gridSize}`;
+      const prevBest = parseInt(localStorage.getItem(key) || "0", 10);
+      if (!prevBest) {
+        bestDisplay.textContent = "-";
+      } else {
+        bestDisplay.textContent = prevBest;
+      }
+    }
+
+    function updateUI() {
+      movesDisplay.textContent = moves;
+      sizeDisplay.textContent = `${gridSize} × ${gridSize}`;
+      levelDisplay.textContent = level;
+      updateBestDisplay();
+    }
+
+    btnNew.addEventListener("click", () => {
+      level = 1;
+      generateBoard();
+    });
+
+    btnHint.addEventListener("click", () => {
+      statusEl.textContent = "Hint: Focus on tiles near START and END first.";
+      statusEl.className = "status hint";
+      setTimeout(() => {
+        statusEl.textContent = "";
+        statusEl.className = "status";
+      }, 2200);
+    });
+
+    // Start game
+    generateBoard();
+  </script>
+</body>
+</html>
